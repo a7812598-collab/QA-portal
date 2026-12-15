@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Shipment Quality Records · Brinc</title>
+<!-- Brinc 客戶專用頁（2026-12）。由 build_brinc.py 從 brinc_shell.html 產生，不要直接改 brinc.html。
+     內容區（出貨清單／FAI）跟入口網站 OQC 的「客戶版預覽」是同一份程式（oqc_inject.js 標記區段）。 -->
+<style>
+html,body{margin:0;height:100%;background:#0a0a0a;color:#e6e6e6;font-family:Manrope,"Helvetica Neue",Helvetica,Arial,sans-serif;}
+*{box-sizing:border-box;}
+#br-app{display:none;flex-direction:column;height:100%;}
+#br-top{flex:0 0 auto;display:flex;align-items:center;gap:14px;padding:12px 24px;border-bottom:1px solid #1d1d1d;background:#0a0a0a;}
+#br-top .br-brand{font-family:"IBM Plex Mono",Menlo,Consolas,monospace;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:#8a8a8a;}
+#br-top .br-brand b{color:#fff;font-weight:700;}
+#br-top .br-sp{flex:1;}
+#br-top .br-who{font-size:13px;color:#bdbdbd;}
+.br-link{background:none;border:none;color:#00d2ff;font:600 12.5px Manrope,Helvetica,Arial,sans-serif;cursor:pointer;padding:6px 4px;}
+.br-out{background:none;border:1px solid #3a3a3a;color:#e6e6e6;border-radius:40px;padding:6px 14px;font:600 12.5px Manrope,Helvetica,Arial,sans-serif;cursor:pointer;}
+.br-out:hover{border-color:#00d2ff;color:#00d2ff;}
+#br-main{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;}
+#br-login{display:flex;align-items:center;justify-content:center;min-height:100%;padding:24px 16px;
+  background:radial-gradient(900px 400px at 80% -10%,rgba(0,210,255,.14),transparent 70%),#0a0a0a;}
+.br-card{width:400px;max-width:100%;border:1px solid #232323;border-radius:18px;background:#121212;padding:32px 30px;}
+.br-kick{font-family:"IBM Plex Mono",Menlo,Consolas,monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#8a8a8a;}
+.br-h{margin:10px 0 0;font-size:28px;line-height:1.05;font-weight:800;letter-spacing:-.6px;text-transform:uppercase;color:#fff;}
+.br-h span{color:#00d2ff;}
+.br-sub{margin-top:10px;font-size:13.5px;color:#bdbdbd;line-height:1.5;}
+.br-card label{display:block;margin:16px 0 6px;font-family:"IBM Plex Mono",Menlo,Consolas,monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#8a8a8a;}
+.br-card input{width:100%;background:#0f0f0f;color:#e6e6e6;border:1px solid #2e2e2e;border-radius:12px;padding:11px 14px;font-size:14px;outline:none;}
+.br-card input:focus{border-color:#00d2ff;}
+.br-btn{width:100%;margin-top:22px;background:#00d2ff;color:#0a0a0a;border:none;border-radius:40px;padding:12px 20px;font:700 14px Manrope,Helvetica,Arial,sans-serif;cursor:pointer;}
+.br-btn:hover{background:#5ee3ff;}
+.br-btn:disabled{opacity:.6;cursor:default;}
+.br-err{min-height:20px;margin-top:12px;font-size:13px;color:#ff6b6b;line-height:1.5;}
+.br-note{margin-top:16px;font-size:12px;color:#8a8a8a;line-height:1.6;}
+.br-row{display:flex;justify-content:space-between;gap:10px;margin-top:10px;}
+@media(max-width:600px){#br-top{padding:10px 16px;flex-wrap:wrap;}#br-top .br-who{display:none;}.br-card{padding:26px 20px;}}
+</style>
+</head>
+<body>
+<div id="br-login">
+  <div class="br-card">
+    <div class="br-kick">/ Outgoing Quality Control / Brinc /</div>
+    <h1 class="br-h">Shipment Quality<br><span>Records</span></h1>
+    <div class="br-sub" id="br-sub">Sign in to view released shipments, OQC reports and FAI approvals.</div>
+    <div id="br-cred">
+      <label for="br-user">Username</label><input id="br-user" autocomplete="username">
+      <label for="br-pass" id="br-pass-lbl">Password</label><input id="br-pass" type="password" autocomplete="current-password">
+    </div>
+    <div id="br-newpw" style="display:none;">
+      <label for="br-new1">New password</label><input id="br-new1" type="password" autocomplete="new-password">
+      <label for="br-new2">Confirm new password</label><input id="br-new2" type="password" autocomplete="new-password">
+    </div>
+    <button class="br-btn" id="br-go" onclick="brSubmit()">Sign in</button>
+    <div class="br-err" id="br-err"></div>
+    <div class="br-row"><button class="br-link" id="br-mode" onclick="brMode('self')">Change password</button><button class="br-link" id="br-back" style="display:none;" onclick="brMode('login')">Back to sign in</button></div>
+    <div class="br-note" id="br-note">Forgot your password? Please contact your Solution Consultant SQE.</div>
+  </div>
+</div>
+<div id="br-app">
+  <div id="br-top">
+    <div class="br-brand"><b>Solution Consultant QA</b> / Brinc</div>
+    <div class="br-sp"></div>
+    <div class="br-who" id="br-who"></div>
+    <button class="br-link" onclick="brMode('self')">Change password</button>
+    <button class="br-out" onclick="brSignOut()">Sign out</button>
+  </div>
+  <div id="br-main"><div id="oqc-dash" style="display:none"></div></div>
+</div>
+<script>
+/* ── 跟入口網站 OQC 共用的變數名稱：內容區那份程式就是靠這些名字呼叫後端 ── */
+var OQC_BASE='https://brinc-iqc-fn.azurewebsites.net/api', OQC_KEY='1ceIMDzM0llDeSqEZ01boEg98ZNDkFej_MtxxO9zIHqHzNMS', OQC_PID=1;
+/* 登入資料跟入口網站分開存（同一個網站，不分開的話會互相登入、互相登出） */
+var BR_K={token:'brinc_token',user:'brinc_user'};
+var BR_ROLES=['brinc'];          // 只有客戶帳號能用這一頁（內部帳號請用入口網站的客戶版預覽）
+function brGet(k){ try{ return localStorage.getItem(BR_K[k])||''; }catch(e){ return ''; } }
+function brSet(k,v){ try{ if(v) localStorage.setItem(BR_K[k],v); else localStorage.removeItem(BR_K[k]); }catch(e){} }
+function oqcToken(){ return brGet('token'); }
+function oqcAuthHeaders(h){ h=h||{}; var t=oqcToken(); if(t) h['Authorization']='Bearer '+t; return h; }
+function oqcFetch(path,opts){
+  opts=opts||{}; opts.headers=opts.headers||{};
+  opts.headers['x-functions-key']=OQC_KEY; oqcAuthHeaders(opts.headers);
+  if(opts.body) opts.headers['Content-Type']='application/json';
+  return fetch(OQC_BASE+path,opts).then(function(r){
+    if(r.status===401){ oqcSessionExpired(); return {ok:false,data:[]}; }
+    return r.json();
+  });
+}
+function oqcSessionExpired(){ brSet('token',''); brSet('user',''); brShowLogin('Your session has expired. Please sign in again.'); }
+function oqcEscAttr(s){
+  return String(s==null?'':s)
+    .replace(/&/g,'&amp;').replace(/"/g,'&quot;')
+    .replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function oqcFileIcon(n){return /\.(xlsx|xlsm|xls)$/i.test(String(n||''))?'📊':'📄';}
+/* 檔案連結 → 顯示用檔名（2026-11-23）。Excel／Word 在 SharePoint 的連結是
+   …/_layouts/15/Doc.aspx?sourcedoc={…}&file=檔名.xlsx&action=default，最後一段是 Doc.aspx，檔名在 file= 參數裡 */
+function oqcFileName(u){
+  var s=String(u||''), m=s.match(/[?&]file=([^&#]+)/i);
+  if(m) return oqcDecodeName(m[1]);
+  return oqcDecodeName(s.split('#')[0].split('?')[0].split('\\').pop().split('/').pop());
+}
+/* 從通知信點進來（?oqc_fai=料號）：記下料號，登入後直接到 FAI 頁並標出來 */
+function oqcFaiFocus(){ try{ return sessionStorage.getItem('oqc_fai_focus')||''; }catch(e){ return ''; } }
+(function(){ try{
+  var m=String(location.search||'').match(/[?&]oqc_fai=([^&#]+)/); if(!m) return;
+  var v=m[1]; try{ v=decodeURIComponent(v); }catch(e){}
+  sessionStorage.setItem('oqc_fai_focus', v);
+  history.replaceState(null,'',location.pathname+location.hash);
+}catch(e){} })();
+</script>
+<script>
+/* ════════════════════════════════════════════════════════════
+   OQC 客戶版出貨清單（2026-12）
+   ------------------------------------------------------------
+   給客戶（目前 Brinc）看：只列 PO 含 PNEW 的出貨；不顯示截止日、抽檢結果、操作；
+   OQC 報告要內部確認後才給下載；另有 FAI 報告頁（清單上每個料號最新一份）。
+   檔案都經後端 oqc/customer 從 SharePoint 讀出來給，客戶拿不到內部連結。
+   內部人員在側邊欄按「客戶版預覽」可看到一樣的畫面，並在 FAI 頁更新 FAI 清單。
+   ════════════════════════════════════════════════════════════ */
+var OQC_CUST_ROLES=['brinc'];
+var OQC_CV={tab:'list',from:'',to:'',since:'',rows:[],parts:null,preview:false,name:''};
+function oqcIsCustomer(){ try{ return OQC_CUST_ROLES.indexOf(String(localStorage.getItem('oqc_role')||'').toLowerCase())>=0; }catch(e){ return false; } }
+if(typeof oqcShowLogin==='function'){ var _oqcShowLogin0=oqcShowLogin; oqcShowLogin=function(){ var c=document.getElementById('oqc-cust'); if(c)c.style.display='none'; return _oqcShowLogin0.apply(this,arguments); }; }
+function oqcCustEnsureBtn(){
+  if(document.getElementById('oqc-tab-cust')) return;
+  var after=document.getElementById('oqc-tab-components'); if(!after) return;
+  var b=document.createElement('button'); b.id='oqc-tab-cust'; b.innerHTML='👁 客戶版預覽'; b.title='看 Brinc 登入後看到的畫面';
+  b.onclick=function(){ oqcCustOpen(true); };
+  after.parentNode.insertBefore(b, after.nextSibling);
+}
+function oqcCustQs(){ return (OQC_CV.preview?'&project_id='+OQC_PID:''); }
+/* 客戶版的版面（2026-12）：參照客戶 Brinc 官網的風格——深色底、亮青色重點、粗體大寫標題、
+   等寬小字標籤、膠囊形按鈕。客戶看到的文字全部英文；只有內部預覽的提示條是中文。
+   不放客戶的商標圖檔，只用文字。 */
+var OQC_CV_CSS='#oqc-cust{--bg:#0a0a0a;--panel:#121212;--line:#232323;--txt:#e6e6e6;--mut:#8a8a8a;--acc:#00d2ff;--accd:#00a6cc;'
+ +'font-family:Manrope,"Helvetica Neue",Helvetica,Arial,sans-serif;background:var(--bg);color:var(--txt);}'
+ +'#oqc-cust .cv-mono{font-family:"IBM Plex Mono",Menlo,Monaco,Consolas,monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);}'
+ +'#oqc-cust .cv-h1{font-size:40px;line-height:1.02;font-weight:800;letter-spacing:-1.2px;text-transform:uppercase;margin:10px 0 0;color:#fff;}'
+ +'#oqc-cust .cv-h1 span{color:var(--acc);}'
+ +'#oqc-cust .cv-sub{margin-top:14px;max-width:720px;font-size:14px;line-height:1.6;color:#bdbdbd;}'
+ +'#oqc-cust .cv-kpis{display:flex;gap:14px;flex-wrap:wrap;margin-top:28px;}'
+ +'#oqc-cust .cv-kpi{flex:1;min-width:170px;border:1px solid var(--line);border-radius:14px;padding:16px 18px;background:var(--panel);}'
+ +'#oqc-cust .cv-kpi b{display:block;font-size:44px;line-height:1;font-weight:700;color:var(--acc);letter-spacing:-1px;}'
+ +'#oqc-cust .cv-kpi i{display:block;margin-top:8px;font-style:normal;}'
+ +'#oqc-cust .cv-tabs{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:40px;background:var(--panel);}'
+ +'#oqc-cust .cv-tab{border:none;background:none;color:var(--mut);padding:9px 20px;border-radius:40px;cursor:pointer;font:600 13.5px Manrope,Helvetica,Arial,sans-serif;}'
+ +'#oqc-cust .cv-tab.on{background:var(--acc);color:#0a0a0a;}'
+ +'#oqc-cust .cv-in{background:#0f0f0f;color:var(--txt);border:1px solid #2e2e2e;border-radius:40px;padding:8px 14px;font-size:13px;color-scheme:dark;outline:none;}'
+ +'#oqc-cust .cv-in:focus{border-color:var(--acc);}'
+ +'#oqc-cust .cv-btn{background:var(--acc);color:#0a0a0a;border:none;border-radius:40px;padding:9px 20px;font:600 13px Manrope,Helvetica,Arial,sans-serif;cursor:pointer;}'
+ +'#oqc-cust .cv-btn:hover{background:#5ee3ff;}'
+ +'#oqc-cust .cv-ghost{background:none;color:var(--acc);border:1px solid var(--acc);border-radius:40px;padding:8px 16px;font:600 12.5px Manrope,Helvetica,Arial,sans-serif;cursor:pointer;}'
+ +'#oqc-cust>div{min-width:0;max-width:100%;box-sizing:border-box;}'   /* 表格最小寬度不能把整頁撐寬，只在表格框內左右捲 */
+ +'#oqc-cust .cv-card{border:1px solid var(--line);border-radius:16px;background:var(--panel);overflow-x:auto;max-width:100%;}'
+ +'#oqc-cust table{width:100%;min-width:960px;border-collapse:collapse;table-layout:fixed;}'
+ +'#oqc-cust td,#oqc-cust th{overflow-wrap:anywhere;}'
+ +'#oqc-cust .cv-num{text-align:right;padding-right:36px;font-variant-numeric:tabular-nums;}'
+ +'#oqc-cust .cv-ctr{text-align:center;}'
+ +'#oqc-cust th{text-align:left;padding:14px 20px;border-bottom:1px solid var(--line);white-space:nowrap;}'
+ +'#oqc-cust td{padding:14px 20px;border-bottom:1px solid #1a1a1a;font-size:13.5px;vertical-align:middle;color:var(--txt);}'
+ +'#oqc-cust tr:last-child td{border-bottom:none;}'
+ +'#oqc-cust tbody tr:hover td{background:#161616;}'
+ +'#oqc-cust .cv-file{display:inline-flex;align-items:center;gap:6px;margin:2px 0;padding:5px 12px;border:1px solid #1f4f5c;border-radius:40px;background:rgba(0,210,255,.08);color:var(--acc);cursor:pointer;font:600 12.5px Manrope,Helvetica,Arial,sans-serif;text-align:left;}'
+ +'#oqc-cust .cv-file:hover{background:rgba(0,210,255,.18);}'
+ +'#oqc-cust .cv-pend{display:inline-block;padding:3px 10px;border-radius:40px;border:1px solid #3a3a3a;color:var(--mut);font-size:12px;}'
+ +'#oqc-cust .cv-empty{padding:48px 16px;text-align:center;color:var(--mut);}'
+ +'@media(max-width:768px){#oqc-cust .cv-h1{font-size:28px;}#oqc-cust .cv-kpi b{font-size:34px;}}';
+function oqcCustOpen(preview){
+  OQC_CV.preview=!!preview; OQC_CV.rows=[]; OQC_CV.parts=null;
+  var dash=document.getElementById('oqc-dash'); if(dash)dash.style.display='none';
+  var c=document.getElementById('oqc-cust');
+  if(!c){ c=document.createElement('div'); c.id='oqc-cust'; if(dash&&dash.parentNode)dash.parentNode.insertBefore(c,dash.nextSibling); else document.body.appendChild(c); }
+  if(!document.getElementById('oqc-cv-css')){ var st=document.createElement('style'); st.id='oqc-cv-css'; st.textContent=OQC_CV_CSS; document.head.appendChild(st); }
+  c.style.cssText='display:flex;flex-direction:column;flex:1;height:100%;min-height:0;overflow:auto;';   // 父層不是 flex，要給滿高，不然底下會露出白底
+  c.innerHTML=(OQC_CV.preview?'<div style="background:#fef3c7;color:#92400e;padding:8px 24px;font-size:13px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-family:inherit;"><b>👁 客戶版預覽</b><span>這是 Brinc 登入後看到的畫面：出貨要在出貨清單按「確認」才會出現在這裡；PCBA 的 FAI 由 Brinc 在這裡核准／退件（預覽不能代審）</span><button onclick="oqcCustClose()" style="margin-left:auto;padding:4px 12px;border:1px solid #d97706;background:#fff;color:#92400e;border-radius:7px;cursor:pointer;font-weight:600;">← 回內部版</button></div>':'')
+    +'<div style="padding:36px 32px 26px;border-bottom:1px solid var(--line);background:radial-gradient(900px 260px at 85% -40%,rgba(0,210,255,.16),transparent 70%);">'
+    +'<div class="cv-mono">/ Outgoing Quality Control / <span id="oqc-cv-name"></span></div>'
+    +'<h1 class="cv-h1">Shipment Quality<br><span>Records</span></h1>'
+    +'<div class="cv-sub" id="oqc-cv-sub">Shipments on PNEW purchase orders, listed once released by Solution Consultant QA. FAI reports for PCBA parts are submitted here for your approval.</div>'
+    +'<div class="cv-kpis">'
+    +'<div class="cv-kpi"><b id="oqc-cv-k1">–</b><i class="cv-mono">Shipments</i></div>'
+    +'<div class="cv-kpi"><b id="oqc-cv-k2">–</b><i class="cv-mono">OQC reports released</i></div>'
+    +'<div class="cv-kpi"><b id="oqc-cv-k3">–</b><i class="cv-mono">FAI awaiting your approval</i></div></div></div>'
+    +'<div style="padding:22px 32px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap;">'
+    +'<div class="cv-tabs"><button class="cv-tab" id="oqc-cv-t-list" onclick="oqcCustTab(\'list\')">Shipments</button><button class="cv-tab" id="oqc-cv-t-fai" onclick="oqcCustTab(\'fai\')">FAI Reports</button></div>'
+    +'<span id="oqc-cv-fai-act" style="display:none;margin-left:auto;"></span></div>'
+    +'<div style="padding:16px 32px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">'
+    +'<span class="cv-mono">Ship date</span><input type="date" id="oqc-cv-from" class="cv-in"><span style="color:var(--mut);">–</span><input type="date" id="oqc-cv-to" class="cv-in">'
+    +'<button class="cv-btn" onclick="oqcCustLoad()">Apply</button>'
+    +'<select id="oqc-cv-sup" onchange="oqcCustRender()" class="cv-in"><option value="">All suppliers</option></select>'
+    +'<input id="oqc-cv-q" oninput="oqcCustRender()" placeholder="Search PO / Part No." class="cv-in" style="min-width:200px;"></div>'
+    +'<div id="oqc-cv-msg" style="display:none;padding:12px 32px 0;font-size:13px;"></div>'
+    +'<div style="padding:16px 32px 40px;"><div id="oqc-cv-body" class="cv-card"></div>'
+    +'<div class="cv-mono" style="margin-top:18px;">Quality records provided by Solution Consultant QA · Questions about a shipment? Contact your Solution Consultant SQE.</div></div>';
+  oqcCustTab(oqcFaiFocus()?'fai':'list', true);   // 從通知信點進來直接到 FAI 頁
+  oqcCustLoad();
+}
+function oqcCustClose(){
+  var c=document.getElementById('oqc-cust'); if(c)c.style.display='none';
+  var dash=document.getElementById('oqc-dash'); if(dash)dash.style.display='flex';
+}
+function oqcCustMsg(t, warn){
+  var m=document.getElementById('oqc-cv-msg'); if(!m) return;
+  if(!t){ m.style.display='none'; return; }
+  m.style.display='block'; m.style.color=warn?'#ff6b6b':'#bdbdbd'; m.textContent=t;
+}
+function oqcCustTab(t, noload){
+  OQC_CV.tab=t;
+  ['list','fai'].forEach(function(k){ var b=document.getElementById('oqc-cv-t-'+k); if(b) b.className='cv-tab'+(k===t?' on':''); });
+  var fa=document.getElementById('oqc-cv-fai-act'); if(fa) fa.style.display=(t==='fai'&&OQC_CV.preview)?'':'none';
+  if(t==='fai' && !noload && OQC_CV.parts===null) oqcCustLoadFai(); else oqcCustRender();
+}
+function oqcCustRange(){
+  var f=(document.getElementById('oqc-cv-from')||{}).value||'', t=(document.getElementById('oqc-cv-to')||{}).value||'';
+  return (f?'&from='+f:'')+(t?'&to='+t:'');
+}
+function oqcCustDate(s){ var m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})/); if(!m) return s||''; return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m[2]-1]+' '+m[3]+', '+m[1]; }
+function oqcCustKpi(){
+  var rows=oqcCustFilter(OQC_CV.rows), k=function(id,v){ var e=document.getElementById(id); if(e) e.textContent=v; };
+  k('oqc-cv-k1', rows.length);
+  k('oqc-cv-k2', rows.filter(function(x){ return x.confirmed&&x.files&&x.files.length; }).length);   // 已釋出＝內部確認過、有報告
+  k('oqc-cv-k3', OQC_CV.parts===null?'–':oqcCustFilter(OQC_CV.parts).filter(function(p){ return p.file&&p.status==='pending'; }).length);
+}
+function oqcCustLoad(){
+  OQC_CV.parts=null;
+  var b=document.getElementById('oqc-cv-body'); if(b) b.innerHTML='<div class="cv-empty">Loading…</div>';
+  oqcCustMsg('');
+  oqcFetch('/oqc/customer/list?x=1'+oqcCustRange()+oqcCustQs()).then(function(r){
+    if(!r || r.code!==200 || !r.data){ oqcCustMsg((r&&r.code===403)?'Your account does not have access to this page.':'Unable to load shipments. Please try again later.', true); OQC_CV.rows=[]; oqcCustRender(); return; }
+    OQC_CV.rows=r.data.rows||[]; OQC_CV.name=r.data.customer||''; OQC_CV.since=r.data.since||'';
+    var f=document.getElementById('oqc-cv-from'), t=document.getElementById('oqc-cv-to');
+    if(f&&!f.value) f.value=r.data.from; if(t&&!t.value) t.value=r.data.to;
+    if(r.data.since){ if(f) f.min=r.data.since; if(t) t.min=r.data.since; }
+    var n=document.getElementById('oqc-cv-name'); if(n) n.textContent=(OQC_CV.name||'')+' / ';
+    var sb=document.getElementById('oqc-cv-sub'); if(sb) sb.textContent='Shipments on PNEW purchase orders'+(OQC_CV.since?' from '+oqcCustDate(OQC_CV.since):'')+', listed once released by Solution Consultant QA. FAI reports for PCBA parts are submitted here for your approval.';
+    var sel=document.getElementById('oqc-cv-sup');
+    if(sel){ var cur=sel.value, facs=[]; OQC_CV.rows.forEach(function(x){ if(facs.indexOf(x.supplier)<0) facs.push(x.supplier); });
+      sel.innerHTML='<option value="">All suppliers</option>'+facs.sort().map(function(x){ return '<option>'+oqcEscAttr(x)+'</option>'; }).join(''); sel.value=cur; }
+    oqcCustRender();
+    oqcCustLoadFai(OQC_CV.tab!=='fai');
+  }).catch(function(){ oqcCustMsg('Unable to reach the server. Please try again later.', true); });
+}
+function oqcCustLoadFai(quiet){
+  if(!quiet){ var b=document.getElementById('oqc-cv-body'); if(b) b.innerHTML='<div class="cv-empty">Loading FAI reports…</div>'; }
+  oqcFetch('/oqc/customer/fai?x=1'+oqcCustRange()+oqcCustQs()).then(function(r){
+    if(!r || r.code!==200 || !r.data){ if(!quiet) oqcCustMsg('Unable to load FAI reports. Please try again later.', true); OQC_CV.parts=[]; oqcCustRender(); return; }
+    OQC_CV.parts=r.data.parts||[]; oqcCustRender();
+  }).catch(function(){ if(!quiet) oqcCustMsg('Unable to reach the server. Please try again later.', true); });
+}
+function oqcCustFilter(list){
+  var sup=(document.getElementById('oqc-cv-sup')||{}).value||'', q=((document.getElementById('oqc-cv-q')||{}).value||'').trim().toLowerCase();
+  return (list||[]).filter(function(x){
+    if(sup && x.supplier!==sup) return false;
+    if(q && [x.po,x.pn,x.full].join(' ').toLowerCase().indexOf(q)<0) return false;
+    return true;
+  });
+}
+function oqcCustRender(){
+  oqcCustKpi();
+  var b=document.getElementById('oqc-cv-body'); if(!b) return;
+  var E=oqcEscAttr, th=function(h){ return '<th class="cv-mono'+(h==='Qty'?' cv-num':(h==='Rev'?' cv-ctr':''))+'">'+h+'</th>'; },   // 數字欄標題跟數字一樣靠右
+      cols=function(w){ return '<colgroup>'+w.map(function(x){ return '<col style="width:'+x+'%">'; }).join('')+'</colgroup>'; };   // 欄寬依內容長短固定比例，間距才平均
+  if(OQC_CV.tab==='list'){
+    var rows=oqcCustFilter(OQC_CV.rows);
+    if(!rows.length){ b.innerHTML='<div class="cv-empty">'+(OQC_CV.rows.length?'No shipments match your filters.':'No released shipments in this period.')+'</div>'; return; }
+    b.innerHTML='<table>'+cols([13,13,17,12,6,9,30])+'<thead><tr>'+['Ship date','Supplier','PO #','Part No.','Rev','Qty','OQC report'].map(th).join('')+'</tr></thead><tbody>'
+      +rows.map(function(x){
+        var showFiles = x.files&&x.files.length && (x.confirmed || OQC_CV.preview);
+        var f = showFiles
+          ? x.files.map(function(fl){ return '<button class="cv-file" onclick="oqcCustDl(\'oqc\','+x.id+','+fl.i+',this)">↓ '+E(fl.name)+'</button>'; }).join('<br>')
+            + (OQC_CV.preview&&!x.confirmed?'<div style="font-size:11px;color:#fbbf24;margin-top:4px;">內部尚未確認：Brinc 這格顯示「Under QA review」</div>':'')
+          : (x.confirmed?'<span style="color:var(--mut);">—</span>':'<span class="cv-pend">Under QA review</span>');
+        return '<tr><td style="white-space:nowrap;">'+E(oqcCustDate(x.date))+'</td><td>'+E(x.supplier)+'</td><td>'+E(x.po)+'</td><td style="font-weight:600;color:#fff;">'+E(x.pn)+'</td><td class="cv-ctr">'+E(x.rev||'—')+'</td><td class="cv-num">'+E(Number(x.qty||0).toLocaleString('en-US'))+'</td><td>'+f+'</td></tr>';
+      }).join('')+'</tbody></table>';
+    return;
+  }
+  var fa=document.getElementById('oqc-cv-fai-act');
+  if(fa && OQC_CV.preview) fa.innerHTML='<button id="oqc-cv-faiidx" onclick="oqcCustFaiIndex(this)" class="cv-ghost">🔄 更新 FAI 清單（內部）</button>';
+  if(OQC_CV.parts===null){ b.innerHTML='<div class="cv-empty">Loading FAI reports…</div>'; return; }
+  var ps=oqcCustFilter(OQC_CV.parts);
+  if(!ps.length){ b.innerHTML='<div class="cv-empty">'+(OQC_CV.parts.length?'No parts match your filters.':'No FAI reports in this period.')+'</div>'; return; }
+  OQC_CV.partsShown=ps;
+  var foc=oqcFaiFocus().trim().toLowerCase();
+  b.innerHTML='<table>'+cols([12,5,11,32,14,26])+'<thead><tr>'+['Part No.','Rev','Supplier','FAI report','File date','Your approval'].map(th).join('')+'</tr></thead><tbody>'
+    +ps.map(function(p,i){
+      var f=p.file?'<button class="cv-file" onclick="oqcCustDl(\'fai\','+p.file.id+',0,this)">↓ '+E(p.file.name)+'</button>':'<span class="cv-pend">Not yet available</span>';
+      /* 客戶審核 FAI（2026-12）：Approve／Reject；預覽（內部）只看狀態，不能代審 */
+      var st='';
+      if(p.file){
+        if(p.status==='approved') st='<div style="color:#34d399;font-weight:700;">✓ Approved</div><div class="cv-mono" style="text-transform:none;">'+E(p.reviewedBy)+' · '+E(oqcCustDate(p.reviewedAt))+'</div>';
+        else if(p.status==='rejected') st='<div style="color:#ff6b6b;font-weight:700;">✕ Rejected</div><div style="font-size:12.5px;color:#d4d4d4;margin-top:2px;">'+E(p.reason)+'</div><div class="cv-mono" style="text-transform:none;">'+E(p.reviewedBy)+' · '+E(oqcCustDate(p.reviewedAt))+'</div>';
+        else st='<div style="color:#fbbf24;font-weight:700;">Pending your approval</div>';
+        if(p.status!=='approved' && !OQC_CV.preview) st+='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;"><button class="cv-btn" style="padding:6px 14px;" onclick="oqcCustReview('+i+',\'approve\',this)">Approve</button><button class="cv-ghost" style="padding:5px 12px;color:#ff8f8f;border-color:#7f1d1d;" onclick="oqcCustReview('+i+',\'reject\',this)">Reject</button></div>';
+        if(p.status==='approved' && !OQC_CV.preview) st+='<button class="cv-ghost" style="margin-top:6px;padding:3px 10px;font-size:11.5px;color:#a3a3a3;border-color:#3a3a3a;" onclick="oqcCustReview('+i+',\'reject\',this)">Reject instead</button>';
+      } else st='<span style="color:var(--mut);">—</span>';
+      var hl=foc && String(p.full||'').trim().toLowerCase()===foc;
+      return '<tr'+(hl?' id="oqc-cv-focus" style="background:rgba(0,210,255,.07);box-shadow:inset 3px 0 0 #00d2ff;"':'')+'><td style="font-weight:600;color:#fff;">'+E(p.pn)+(p.older?'<div style="font-size:11.5px;font-weight:500;color:#fbbf24;margin-top:3px;">Shipped before the selected dates</div>':'')+'</td><td class="cv-ctr">'+E(p.rev||'—')+'</td><td>'+E(p.supplier)+'</td><td>'+f+'</td><td style="white-space:nowrap;">'+E(p.file?oqcCustDate(p.file.modified):'')+'</td><td>'+st+'</td></tr>';
+    }).join('')+'</tbody></table>';
+  if(foc){   // 通知信指定的料號：捲過去、提示一次就清掉
+    var fr=document.getElementById('oqc-cv-focus'), fp=ps.filter(function(p){ return String(p.full||'').trim().toLowerCase()===foc; })[0];
+    try{ sessionStorage.removeItem('oqc_fai_focus'); }catch(e){}
+    if(fr){ oqcCustMsg('Opened from email: FAI '+(fp?fp.full:'')+(fp&&fp.status==='pending'?' is awaiting your approval':'')+' (highlighted below).'); setTimeout(function(){ try{ fr.scrollIntoView({block:'center'}); }catch(e){} },50); }
+  }
+}
+async function oqcCustReview(i,decision,btn){
+  var p=(OQC_CV.partsShown||[])[i]; if(!p||!p.file) return;
+  var reason='';
+  if(decision==='reject'){
+    reason=prompt('Reason for rejecting the FAI report for '+p.full+':','');
+    if(reason===null) return; reason=reason.trim();
+    if(!reason){ oqcCustMsg('Please enter a reason for rejection.', true); return; }
+  } else if(!confirm('Approve the FAI report for '+p.full+'?\n\n'+p.file.name)) return;
+  var t=btn.textContent; btn.disabled=true; btn.textContent='Saving…';
+  try{
+    var r=await oqcFetch('/oqc/customer/fai-review?x=1',{method:'POST',body:JSON.stringify({full:p.full,file_id:p.file.id,decision:decision,reason:reason})});
+    if(r&&r.code===200){ oqcCustMsg(decision==='approve'?'FAI for '+p.full+' approved. Solution Consultant has been notified.':'FAI for '+p.full+' rejected. Solution Consultant has been notified.'); OQC_CV.parts=null; oqcCustLoadFai(); }
+    else { oqcCustMsg((r&&r.detail)||'Unable to save. Please try again.', true); btn.disabled=false; btn.textContent=t; }
+  }catch(e){ oqcCustMsg('Unable to save. Please try again.', true); btn.disabled=false; btn.textContent=t; }
+}
+async function oqcCustDl(k,id,i,btn){
+  var t=btn.innerHTML; btn.disabled=true; btn.innerHTML='Downloading…';
+  try{
+    var h={'x-functions-key':OQC_KEY}; if(typeof oqcAuthHeaders==='function') oqcAuthHeaders(h);
+    var u=OQC_BASE+'/oqc/customer/file?k='+k+'&id='+id+'&i='+(i||0)+oqcCustQs();
+    var r=await fetch(u,{headers:h});
+    /* 後端剛喚醒時第一次讀 SharePoint 偶爾回 500，自動再試一次 */
+    if(r.status>=500){ await new Promise(function(ok){ setTimeout(ok,1500); }); r=await fetch(u,{headers:h}); }
+    if(r.status===401 && typeof oqcSessionExpired==='function'){ oqcSessionExpired(); return; }
+    if(!r.ok){ oqcCustMsg(r.status===403?'This file has not been released yet.':(r.status===404?'File not found. Please contact your Solution Consultant SQE.':'Download failed ('+r.status+'). Please try again.'), true); return; }
+    var cd=r.headers.get('Content-Disposition')||'', m=cd.match(/filename\*=UTF-8''([^;]+)/i), name='file';
+    if(m){ try{ name=decodeURIComponent(m[1]); }catch(e){} }
+    var blob=await r.blob(), a=document.createElement('a');
+    a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  }catch(e){ oqcCustMsg('Download failed. Please try again.', true); }
+  finally{ btn.disabled=false; btn.innerHTML=t; }
+}
+/* 內部：逐家更新 FAI 檔案清單（每家一次請求，避免超過 Azure 230 秒） */
+async function oqcCustFaiIndex(btn){
+  if(!OQC_CV.preview) return;
+  var facs=[]; (OQC_CV.parts||[]).forEach(function(p){ if(facs.indexOf(p.supplier)<0) facs.push(p.supplier); });
+  if(!facs.length){ oqcCustMsg('清單上沒有供應商'); return; }
+  btn.disabled=true; var done=0, fails=[], nofolder=[], total=0;
+  for(var k=0;k<facs.length;k++){
+    btn.textContent='更新中 '+(k+1)+'/'+facs.length+'：'+facs[k];
+    try{
+      var r=await oqcFetch('/oqc/customer/fai-index?x=1'+oqcCustQs(),{method:'POST',body:JSON.stringify({factory:facs[k],project_id:OQC_PID})});
+      if(r&&r.code===200&&r.data){ done++; total+=r.data.count||0; if(r.data.noFolder) nofolder.push(facs[k]); } else fails.push(facs[k]+'（'+((r&&r.detail)||'失敗')+'）');
+    }catch(e){ fails.push(facs[k]+'（'+e.message+'）'); }
+  }
+  btn.disabled=false; btn.textContent='🔄 更新 FAI 清單（內部）';
+  oqcCustMsg('FAI 清單已更新 '+done+'/'+facs.length+' 家，共 '+total+' 份檔案'+(nofolder.length?'；SharePoint 找不到資料夾：'+nofolder.join('、'):'')+(fails.length?'；失敗：'+fails.join('、'):''), !!fails.length);
+  OQC_CV.parts=null; oqcCustLoadFai();
+}
+
+
+</script>
+<script>
+/* ── 登入／改密碼（英文；後端回的中文訊息不直接顯示給客戶） ── */
+var _brMode='login', _brPwToken='';
+function brEl(id){ return document.getElementById(id); }
+function brShowLogin(msg){
+  brEl('br-app').style.display='none'; brEl('br-login').style.display='flex';
+  brMode('login'); brEl('br-err').textContent=msg||'';
+}
+function brMode(m){
+  _brMode=m; if(m!=='force') _brPwToken='';
+  brEl('br-app').style.display='none'; brEl('br-login').style.display='flex';
+  brEl('br-cred').style.display=(m==='force')?'none':'';
+  brEl('br-newpw').style.display=(m==='login')?'none':'';
+  brEl('br-pass-lbl').textContent=(m==='self')?'Current password':'Password';
+  brEl('br-go').textContent=m==='login'?'Sign in':(m==='force'?'Set password and continue':'Change password');
+  brEl('br-mode').style.display=(m==='login')?'':'none';
+  brEl('br-back').style.display=(m==='login')?'none':'';
+  brEl('br-sub').textContent=m==='login'?'Sign in to view released shipments, OQC reports and FAI approvals.'
+    :(m==='force'?'Please set a new password to continue.':'Change your password.');
+  brEl('br-note').innerHTML=m==='login'?'Forgot your password? Please contact your Solution Consultant SQE.'
+    :'At least 8 characters, not the same as your username, and not a common password.<br>Tip: join a few words, e.g. <b style="color:#e6e6e6">coffee-desk-42</b>';
+  brEl('br-err').textContent='';
+  ['br-pass','br-new1','br-new2'].forEach(function(id){ brEl(id).value=''; });
+  try{ (m==='force'?brEl('br-new1'):(brEl('br-user').value?brEl('br-pass'):brEl('br-user'))).focus(); }catch(e){}
+}
+async function brLoginReq(u,p){
+  var r=await fetch(OQC_BASE+'/native/oqc/login',{method:'POST',headers:{'Content-Type':'application/json','x-functions-key':OQC_KEY},body:JSON.stringify({username:u,password:p})});
+  var j=await r.json().catch(function(){ return {}; });
+  return {r:r, d:j.data||{}};
+}
+async function brSubmit(){
+  var err=brEl('br-err'), btn=brEl('br-go'), u=(brEl('br-user').value||'').trim(), p=brEl('br-pass').value||'';
+  err.textContent='';
+  if(_brMode!=='force' && (!u||!p)){ err.textContent=_brMode==='self'?'Please enter your username and current password.':'Please enter your username and password.'; return; }
+  if(_brMode!=='login'){
+    var n1=brEl('br-new1').value, n2=brEl('br-new2').value;
+    if(!n1||!n2){ err.textContent='Please enter the new password twice.'; return; }
+    if(n1!==n2){ err.textContent='The two new passwords do not match.'; brEl('br-new2').value=''; return; }
+    if(n1.length<8){ err.textContent='The new password must be at least 8 characters.'; return; }
+  }
+  var t=btn.textContent; btn.disabled=true; btn.textContent='Please wait…';
+  try{
+    if(_brMode==='login'){
+      var x=await brLoginReq(u,p);
+      if(x.r.status===409||x.r.status===429){ err.textContent='This account cannot sign in right now. Please contact your Solution Consultant SQE.'; brEl('br-pass').value=''; return; }
+      if(!x.r.ok||!x.d.token){ err.textContent='Incorrect username or password.'; brEl('br-pass').value=''; return; }
+      if(x.d.mustChange){ brMode('force'); _brPwToken=x.d.token; return; }
+      if(BR_ROLES.indexOf(String(x.d.role||'').toLowerCase())<0){ err.textContent='This page is for customer accounts only.'; brEl('br-pass').value=''; return; }
+      brSet('token',x.d.token); brSet('user',x.d.full_name||x.d.username||u); brEl('br-pass').value='';
+      brOpen(); return;
+    }
+    var body={newPassword:brEl('br-new1').value}, tok=_brPwToken;
+    if(_brMode==='self'){
+      var y=await brLoginReq(u,p);
+      if(!y.r.ok||!y.d.token){ err.textContent='Incorrect username or current password.'; return; }
+      tok=y.d.token; body.currentPassword=p;
+    }
+    var r=await fetch(OQC_BASE+'/password/change',{method:'POST',headers:{'Content-Type':'application/json','x-functions-key':OQC_KEY,'Authorization':'Bearer '+tok},body:JSON.stringify(body)});
+    var d=await r.json().catch(function(){ return {}; });
+    if(!r.ok||(d.code&&d.code!==200)){ err.textContent=r.status===401?'Incorrect current password.':'This password cannot be used. Use at least 8 characters, not your username, and avoid common passwords.'; return; }
+    brSet('token',''); brSet('user','');
+    brShowLogin(''); brEl('br-err').style.color='#34d399'; brEl('br-err').textContent='Password updated. Please sign in with your new password.';
+    setTimeout(function(){ brEl('br-err').style.color=''; },6000);
+  }catch(e){ err.textContent='Unable to reach the server. Please try again later.'; }
+  finally{ btn.disabled=false; if(btn.textContent==='Please wait…') btn.textContent=t; }
+}
+function brSignOut(){ brSet('token',''); brSet('user',''); var c=brEl('oqc-cust'); if(c) c.remove(); brShowLogin('You have signed out.'); }
+function brOpen(){
+  brEl('br-login').style.display='none'; brEl('br-app').style.display='flex';
+  brEl('br-who').textContent=brGet('user');
+  oqcCustOpen(false);
+}
+['br-user','br-pass','br-new1','br-new2'].forEach(function(id){ brEl(id).addEventListener('keydown',function(e){ if(e.key==='Enter') brSubmit(); }); });
+if(oqcToken()) brOpen(); else brMode('login');
+</script>
+</body>
+</html>

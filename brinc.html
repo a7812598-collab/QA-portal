@@ -157,6 +157,14 @@ var OQC_CV_CSS='#oqc-cust{--bg:#0a0a0a;--panel:#121212;--line:#232323;--txt:#e6e
  +'#oqc-cust .cv-card{border:1px solid var(--line);border-radius:16px;background:var(--panel);overflow-x:auto;max-width:100%;}'
  +'#oqc-cust table{width:100%;min-width:960px;border-collapse:collapse;table-layout:fixed;}'
  +'#oqc-cust td,#oqc-cust th{overflow-wrap:anywhere;}'
+ /* 欄距一致（2026-12-16）：每欄寬度跟著內容，欄與欄之間固定 32px；多出來的寬度全給最後一欄（靠右的留白），不再平均分給各欄造成忽大忽小 */
+ +'#oqc-cust table.cv-fit{table-layout:auto;}'
+ +'#oqc-cust table.cv-fit th,#oqc-cust table.cv-fit td{width:1%;white-space:nowrap;overflow-wrap:normal;padding:14px 24px 14px 0;}'
+ +'#oqc-cust table.cv-fit th:first-child,#oqc-cust table.cv-fit td:first-child{padding-left:24px;}'
+ +'#oqc-cust table.cv-fit th:last-child,#oqc-cust table.cv-fit td:last-child{width:auto;white-space:normal;padding-right:24px;}'
+ +'#oqc-cust table.cv-fit.cv-mz td:last-child,#oqc-cust table.cv-fit.cv-mz th:last-child{white-space:nowrap;width:1%;}'
+ +'#oqc-cust table.cv-fit.cv-sized{table-layout:fixed;}'
+ +'#oqc-cust table.cv-fit .cv-ctr,#oqc-cust table.cv-fit .cv-num{text-align:left;}'   /* 置中的窄欄會讓左右空白不對稱，一律靠左 */
  +'#oqc-cust .cv-num{text-align:right;padding-right:36px;font-variant-numeric:tabular-nums;}'
  +'#oqc-cust .cv-ctr{text-align:center;}'
  +'#oqc-cust th{text-align:left;padding:14px 20px;border-bottom:1px solid var(--line);white-space:nowrap;}'
@@ -254,10 +262,25 @@ function oqcCustFilter(list){
   var sup=(document.getElementById('oqc-cv-sup')||{}).value||'', q=((document.getElementById('oqc-cv-q')||{}).value||'').trim().toLowerCase();
   return (list||[]).filter(function(x){
     if(sup && x.supplier!==sup) return false;
-    if(q && [x.po,x.pn,x.full].join(' ').toLowerCase().indexOf(q)<0) return false;
+    if(q && [x.po,x.pn,x.full,x.pname].join(' ').toLowerCase().indexOf(q)<0) return false;
     return true;
   });
 }
+/* 欄寬（2026-12-16）：先量每欄內容需要的寬度，表格剩下的寬度平均分給每一欄。
+   表格維持整頁寬，欄與欄之間的空白差不多一樣大，不會有的欄空一大塊、有的欄擠在一起。 */
+function oqcCvFit(box){
+  var t=box&&box.querySelector('table.cv-fit'); if(!t||!t.tHead) return;
+  var old=t.querySelector('colgroup'); if(old) old.remove();
+  t.classList.remove('cv-sized'); t.classList.add('cv-mz');
+  var ths=[].slice.call(t.tHead.rows[0].cells), W=box.clientWidth;
+  var nat=ths.map(function(th,i){ var w=th.getBoundingClientRect().width; return i===ths.length-1?Math.min(w,320):w; });
+  t.classList.remove('cv-mz');
+  var sum=nat.reduce(function(a,b){ return a+b; },0); if(!W||sum>=W) return;   // 螢幕太窄就維持左右捲
+  var add=(W-sum)/nat.length, cg=document.createElement('colgroup');
+  nat.forEach(function(w){ var c=document.createElement('col'); c.style.width=Math.floor(w+add)+'px'; cg.appendChild(c); });
+  t.insertBefore(cg,t.firstChild); t.classList.add('cv-sized');
+}
+window.addEventListener('resize',function(){ clearTimeout(window.__oqcCvRs); window.__oqcCvRs=setTimeout(function(){ var b=document.getElementById('oqc-cv-body'); if(b) oqcCvFit(b); },150); });
 function oqcCustRender(){
   oqcCustKpi();
   var b=document.getElementById('oqc-cv-body'); if(!b) return;
@@ -266,7 +289,7 @@ function oqcCustRender(){
   if(OQC_CV.tab==='list'){
     var rows=oqcCustFilter(OQC_CV.rows);
     if(!rows.length){ b.innerHTML='<div class="cv-empty">'+(OQC_CV.rows.length?'No shipments match your filters.':'No released shipments in this period.')+'</div>'; return; }
-    b.innerHTML='<table>'+cols([13,13,17,12,6,9,30])+'<thead><tr>'+['Ship date','Supplier','PO #','Part No.','Rev','Qty','OQC report'].map(th).join('')+'</tr></thead><tbody>'
+    b.innerHTML='<table class="cv-fit"><thead><tr>'+['Ship date','Supplier','PO #','Part No.','Rev','Qty','OQC report'].map(th).join('')+'</tr></thead><tbody>'
       +rows.map(function(x){
         var showFiles = x.files&&x.files.length && (x.confirmed || OQC_CV.preview);
         var f = showFiles
@@ -274,17 +297,17 @@ function oqcCustRender(){
             + (OQC_CV.preview&&!x.confirmed?'<div style="font-size:11px;color:#fbbf24;margin-top:4px;">內部尚未確認：Brinc 這格顯示「Under QA review」</div>':'')
           : (x.confirmed?'<span style="color:var(--mut);">—</span>':'<span class="cv-pend">Under QA review</span>');
         return '<tr><td style="white-space:nowrap;">'+E(oqcCustDate(x.date))+'</td><td>'+E(x.supplier)+'</td><td>'+E(x.po)+'</td><td style="font-weight:600;color:#fff;">'+E(x.pn)+'</td><td class="cv-ctr">'+E(x.rev||'—')+'</td><td class="cv-num">'+E(Number(x.qty||0).toLocaleString('en-US'))+'</td><td>'+f+'</td></tr>';
-      }).join('')+'</tbody></table>';
+      }).join('')+'</tbody></table>'; oqcCvFit(b);
     return;
   }
   var fa=document.getElementById('oqc-cv-fai-act');
-  if(fa && OQC_CV.preview) fa.innerHTML='<button id="oqc-cv-faiidx" onclick="oqcCustFaiIndex(this)" class="cv-ghost">🔄 更新 FAI 清單（內部）</button>';
+  if(fa && OQC_CV.preview) fa.innerHTML='<button onclick="oqcNameList()" class="cv-ghost" style="margin-right:6px;">📝 品名清單（內部）</button><button id="oqc-cv-faiidx" onclick="oqcCustFaiIndex(this)" class="cv-ghost">🔄 更新 FAI 清單（內部）</button>';
   if(OQC_CV.parts===null){ b.innerHTML='<div class="cv-empty">Loading FAI reports…</div>'; return; }
   var ps=oqcCustFilter(OQC_CV.parts);
   if(!ps.length){ b.innerHTML='<div class="cv-empty">'+(OQC_CV.parts.length?'No parts match your filters.':'No FAI reports in this period.')+'</div>'; return; }
   OQC_CV.partsShown=ps;
   var foc=oqcFaiFocus().trim().toLowerCase();
-  b.innerHTML='<table>'+cols([12,5,11,32,14,26])+'<thead><tr>'+['Part No.','Rev','Supplier','FAI report','File date','Your approval'].map(th).join('')+'</tr></thead><tbody>'
+  b.innerHTML='<table class="cv-fit"><thead><tr>'+['Part No.','Name','Rev','Supplier','FAI report','File date','Your approval'].map(th).join('')+'</tr></thead><tbody>'
     +ps.map(function(p,i){
       var f=p.file?'<button class="cv-file" onclick="oqcCustDl(\'fai\','+p.file.id+',0,this)">↓ '+E(p.file.name)+'</button>':'<span class="cv-pend">Not yet available</span>';
       /* 客戶審核 FAI（2026-12）：Approve／Reject；預覽（內部）只看狀態，不能代審 */
@@ -297,8 +320,8 @@ function oqcCustRender(){
         if(p.status==='approved' && !OQC_CV.preview) st+='<button class="cv-ghost" style="margin-top:6px;padding:3px 10px;font-size:11.5px;color:#a3a3a3;border-color:#3a3a3a;" onclick="oqcCustReview('+i+',\'reject\',this)">Reject instead</button>';
       } else st='<span style="color:var(--mut);">—</span>';
       var hl=foc && String(p.full||'').trim().toLowerCase()===foc;
-      return '<tr'+(hl?' id="oqc-cv-focus" style="background:rgba(0,210,255,.07);box-shadow:inset 3px 0 0 #00d2ff;"':'')+'><td style="font-weight:600;color:#fff;">'+E(p.pn)+(p.older?'<div style="font-size:11.5px;font-weight:500;color:#fbbf24;margin-top:3px;">Shipped before the selected dates</div>':'')+'</td><td class="cv-ctr">'+E(p.rev||'—')+'</td><td>'+E(p.supplier)+'</td><td>'+f+'</td><td style="white-space:nowrap;">'+E(p.file?oqcCustDate(p.file.modified):'')+'</td><td>'+st+'</td></tr>';
-    }).join('')+'</tbody></table>';
+      return '<tr'+(hl?' id="oqc-cv-focus" style="background:rgba(0,210,255,.07);box-shadow:inset 3px 0 0 #00d2ff;"':'')+'><td style="font-weight:600;color:#fff;">'+E(p.pn)+(p.older?'<div style="font-size:11.5px;font-weight:500;color:#fbbf24;margin-top:3px;white-space:normal;min-width:130px;">Shipped before the selected dates</div>':'')+'</td><td>'+(p.pname?E(p.pname):'<span style="color:var(--mut);">—</span>')+'</td><td class="cv-ctr">'+E(p.rev||'—')+'</td><td>'+E(p.supplier)+'</td><td>'+f+'</td><td style="white-space:nowrap;">'+E(p.file?oqcCustDate(p.file.modified):'')+'</td><td>'+st+'</td></tr>';
+    }).join('')+'</tbody></table>'; oqcCvFit(b);
   if(foc){   // 通知信指定的料號：捲過去、提示一次就清掉
     var fr=document.getElementById('oqc-cv-focus'), fp=ps.filter(function(p){ return String(p.full||'').trim().toLowerCase()===foc; })[0];
     try{ sessionStorage.removeItem('oqc_fai_focus'); }catch(e){}
@@ -356,6 +379,50 @@ async function oqcCustFaiIndex(btn){
   OQC_CV.parts=null; oqcCustLoadFai();
 }
 
+/* 品名清單（內部維護，2026-12-16）：FAI 頁的 Name 欄。跟基礎料號走，各版次共用；Brinc 只能看 */
+var OQC_NM={rows:[]};
+function oqcNameClose(){ var o=document.getElementById('oqc-nm'); if(o) o.remove(); }
+async function oqcNameList(){
+  oqcNameClose();
+  var o=document.createElement('div'); o.id='oqc-nm';
+  o.style.cssText='position:fixed;inset:0;z-index:99990;background:rgba(0,0,0,.6);display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto;';
+  o.onclick=function(e){ if(e.target===o) oqcNameClose(); };
+  o.innerHTML='<div style="background:#141414;border:1px solid #2a2a2a;border-radius:12px;max-width:760px;width:100%;padding:20px 22px;color:#e5e5e5;font-size:14px;">'
+    +'<div style="display:flex;align-items:center;margin-bottom:4px;"><b style="font-size:17px;color:#fff;">FAI 品名清單</b><button onclick="oqcNameClose()" class="cv-ghost" style="margin-left:auto;padding:3px 10px;">✕</button></div>'
+    +'<div style="color:#a3a3a3;font-size:12.5px;margin-bottom:14px;">填基礎料號（不含版次，例如 103443），各版次共用同一個 Name。Brinc 的 FAI 頁會顯示，但不能改。</div>'
+    +'<div id="oqc-nm-body">讀取中…</div></div>';
+  document.body.appendChild(o);
+  try{ var r=await oqcFetch('/oqc/customer/names?x=1'+oqcCustQs()); OQC_NM.rows=(r&&r.code===200&&r.data)||[]; }catch(e){ OQC_NM.rows=[]; }
+  oqcNameRender();
+}
+function oqcNameRender(msg,warn){
+  var b=document.getElementById('oqc-nm-body'); if(!b) return; var E=oqcEscAttr;
+  var have={}; OQC_NM.rows.forEach(function(n){ have[String(n.part).toUpperCase()]=1; });
+  var miss=[]; (OQC_CV.parts||[]).forEach(function(p){ var k=String(p.pn||'').trim().toUpperCase(); if(k && !have[k] && miss.indexOf(k)<0) miss.push(k); });
+  var inp='background:#0b0b0b;border:1px solid #333;color:#fff;border-radius:6px;padding:6px 9px;font-size:13.5px;';
+  b.innerHTML=(msg?'<div style="margin-bottom:10px;color:'+(warn?'#ff8f8f':'#34d399')+';">'+E(msg)+'</div>':'')
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;"><input id="oqc-nm-p" placeholder="基礎料號" style="'+inp+'width:150px;"><input id="oqc-nm-n" placeholder="Name（英文）" style="'+inp+'flex:1;min-width:200px;"><button class="cv-btn" style="padding:6px 16px;" onclick="oqcNameSave(document.getElementById(\'oqc-nm-p\').value,document.getElementById(\'oqc-nm-n\').value,this)">新增</button></div>'
+    +(miss.length?'<div style="font-size:12.5px;color:#a3a3a3;margin-bottom:14px;">FAI 頁上還沒有 Name 的料號（點一下帶入）：'+miss.map(function(k){ return '<button class="cv-ghost" style="padding:2px 9px;margin:3px 4px 0 0;font-size:12px;" onclick="document.getElementById(\'oqc-nm-p\').value=\''+E(k)+'\';document.getElementById(\'oqc-nm-n\').focus();">'+E(k)+'</button>'; }).join('')+'</div>':'')
+    +(OQC_NM.rows.length?'<table style="width:100%;border-collapse:collapse;"><thead><tr style="color:#8a8a8a;font-size:12px;text-align:left;"><th style="padding:6px 4px;">料號</th><th>Name</th><th>最後修改</th><th></th></tr></thead><tbody>'
+      +OQC_NM.rows.map(function(n,i){ return '<tr style="border-top:1px solid #262626;"><td style="padding:7px 4px;font-weight:600;color:#fff;white-space:nowrap;">'+E(n.part)+'</td>'
+        +'<td style="padding:7px 6px;"><input id="oqc-nm-e'+i+'" value="'+E(n.name)+'" style="'+inp+'width:100%;box-sizing:border-box;"></td>'
+        +'<td style="padding:7px 4px;font-size:12px;color:#8a8a8a;white-space:nowrap;">'+E(n.updated_at||'')+'<br>'+E(n.updated_by||'')+'</td>'
+        +'<td style="padding:7px 0 7px 6px;white-space:nowrap;"><button class="cv-ghost" style="padding:4px 10px;" onclick="oqcNameSave(\''+E(n.part)+'\',document.getElementById(\'oqc-nm-e'+i+'\').value,this)">儲存</button> '
+        +'<button class="cv-ghost" style="padding:4px 10px;color:#ff8f8f;" onclick="if(confirm(\'刪除 '+E(n.part)+' 的 Name？\'))oqcNameSave(\''+E(n.part)+'\',\'\',this)">刪除</button></td></tr>'; }).join('')+'</tbody></table>'
+      :'<div style="color:#8a8a8a;padding:8px 0;">還沒有任何 Name。</div>');
+}
+async function oqcNameSave(part,name,btn){
+  part=String(part||'').trim(); name=String(name||'').trim();
+  if(!part){ oqcNameRender('請填基礎料號',true); return; }
+  if(btn){ btn.disabled=true; }
+  try{
+    var r=await oqcFetch('/oqc/customer/names?x=1'+oqcCustQs(),{method:'POST',body:JSON.stringify({part:part,name:name})});
+    if(r&&r.code===200){ OQC_NM.rows=r.data||[];
+      var K=part.toUpperCase(); (OQC_CV.parts||[]).forEach(function(p){ if(String(p.pn||'').trim().toUpperCase()===K) p.pname=name; });
+      oqcNameRender(name?(K+' 已儲存：'+name):(K+' 的 Name 已刪除')); oqcCustRender(); }
+    else { oqcNameRender((r&&r.detail)||'儲存失敗，請再試一次',true); }
+  }catch(e){ oqcNameRender('儲存失敗，請再試一次',true); }
+}
 
 </script>
 <script>
